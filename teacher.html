@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>다각형 마스터 레이스 - 선생님 화면</title>
+    <link rel="stylesheet" href="style.css">
+         <script>
+      var s = '/';
+      document.write('<scr' + 'ipt src="https:' + s + s + 'unpkg.com' + s + '@supabase' + s + 'supabase-js@2"></scr' + 'ipt>');
+      document.write('<scr' + 'ipt src="https:' + s + s + '://cloudflare.com' + s + 'ajax' + s + 'libs' + s + 'qrcodejs' + s + '1.0.0' + s + 'qrcode.min.js"></scr' + 'ipt>');
+    </script>
+
+    <style>
+        .teacher-wrap { max-width: 1440px; margin: 0 auto; padding: 24px 32px; }
+        .header-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; }
+        .header-title { font-size: 1.75rem; font-weight: 900; color: var(--primary); display: flex; align-items: center; gap: 10px; }
+        .setup-grid { display: grid; grid-template-columns: 1.4fr 1fr; gap: 24px; }
+        .quick-btns { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0; }
+        .chip-list { display: flex; flex-wrap: wrap; gap: 10px; max-height: 440px; overflow-y: auto; padding-right: 6px; }
+        .q-chip { padding: 10px 14px; border-radius: 12px; background: rgba(255,255,255,0.65); border: 1.5px solid #cbd5e1; cursor: pointer; font-size: 0.92rem; text-align: left; }
+        .q-chip.selected { background: #e0e7ff; border-color: var(--primary); color: var(--primary-hover); font-weight: 700; }
+        .option-group { display: flex; gap: 10px; margin: 10px 0 20px; }
+        .opt-btn { flex: 1; padding: 12px; border-radius: 12px; border: 1.5px solid #cbd5e1; background: rgba(255,255,255,0.7); font-weight: 700; cursor: pointer; }
+        .opt-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+        .lobby-grid { display: grid; grid-template-columns: 380px 1fr; gap: 24px; }
+        .qr-box { background: #fff; padding: 18px; border-radius: 20px; display: inline-block; margin: 16px auto; }
+        .room-code-display { font-size: 3.5rem; font-weight: 900; letter-spacing: 8px; color: var(--primary); margin: 8px 0; }
+        .player-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; margin-top: 16px; }
+        .player-badge { background: rgba(255,255,255,0.85); padding: 12px; border-radius: 16px; text-align: center; font-weight: 700; }
+        .playing-grid { display: grid; grid-template-columns: 1fr 360px; gap: 24px; }
+        .race-container { position: relative; height: 610px; margin-top: 12px; }
+        .race-row { position: absolute; left: 0; right: 0; height: 44px; display: flex; align-items: center; gap: 12px; transition: transform 0.5s ease; }
+        .race-rank { width: 32px; font-weight: 900; font-size: 1.1rem; text-align: center; }
+        .race-info { width: 145px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .race-bar-wrap { flex: 1; height: 32px; background: rgba(255,255,255,0.5); border-radius: 999px; overflow: hidden; }
+        .race-bar { height: 100%; background: linear-gradient(90deg, #6366f1, #ec4899); border-radius: 999px; transition: width 0.4s ease; min-width: 24px; }
+        .race-score { width: 65px; text-align: right; font-weight: 800; color: var(--primary); }
+        .timer-ring { font-size: 2.2rem; font-weight: 900; color: var(--primary); display: flex; align-items: center; gap: 12px; }
+        .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0; }
+        .stat-box { background: rgba(255,255,255,0.75); padding: 12px; border-radius: 14px; text-align: center; }
+        .feed-list { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; font-size: 0.9rem; }
+        .feed-item { background: rgba(255,255,255,0.8); padding: 8px 12px; border-radius: 10px; }
+        .podium-wrap { display: flex; justify-content: center; align-items: flex-end; gap: 20px; margin: 30px 0; height: 260px; }
+        .podium-col { width: 180px; text-align: center; display: flex; flex-direction: column; justify-content: flex-end; }
+        .podium-box { border-radius: 20px 20px 0 0; color: #fff; font-weight: 900; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 16px; }
+        .podium-1 { height: 180px; background: linear-gradient(180deg, #f59e0b, #d97706); }
+        .podium-2 { height: 140px; background: linear-gradient(180deg, #94a3b8, #64748b); }
+        .podium-3 { height: 110px; background: linear-gradient(180deg, #b45309, #78350f); }
+        .top45-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; max-width: 700px; margin: 0 auto 20px; }
+        .rest-list { max-width: 700px; margin: 0 auto; display: flex; flex-direction: column; gap: 8px; }
+    </style>
+</head>
+<body>
+<div class="teacher-wrap">
+    <div class="header-bar">
+        <div class="header-title">🔷 다각형 마스터 레이스 <span style="font-size:1rem;color:var(--text-muted);font-weight:600;">선생님용</span></div>
+        <div id="top-actions" class="hidden" style="display:flex;gap:10px;">
+            <button class="btn btn-danger" onclick="handleDeleteRoom()">🗑️ 학생 기록 지우기</button>
+        </div>
+    </div>
+
+    <div id="view-setup" class="setup-grid">
+        <div class="glass-card">
+            <h2>1. 출제 문항 선택 (<span id="selected-count">0</span>개 선택됨 / 최소 4개)</h2>
+            <div class="quick-btns">
+                <button class="btn btn-ghost" onclick="quickSelect('name')">다각형 이름</button>
+                <button class="btn btn-ghost" onclick="quickSelect('regular')">정다각형 성질</button>
+                <button class="btn btn-ghost" onclick="quickSelect('all')">전체 선택</button>
+                <button class="btn btn-ghost" onclick="quickSelect('none')">모두 해제</button>
+            </div>
+            <div id="question-chips" class="chip-list">문항을 불러오는 중...</div>
+        </div>
+        <div class="glass-card-strong">
+            <h2>2. 게임 설정</h2>
+            <p style="margin-top:16px;font-weight:700;">제한 시간</p>
+            <div class="option-group" id="opt-duration">
+                <button class="opt-btn" data-val="60" onclick="selectOpt('duration', 60)">1분</button>
+                <button class="opt-btn active" data-val="120" onclick="selectOpt('duration', 120)">2분</button>
+                <button class="opt-btn" data-val="180" onclick="selectOpt('duration', 180)">3분</button>
+            </div>
+            <p style="font-weight:700;">🎁 미스터리 상자 (순위 역전 보너스)</p>
+            <div class="option-group" id="opt-mystery">
+                <button class="opt-btn active" data-val="true" onclick="selectOpt('mystery', true)">켬</button>
+                <button class="opt-btn" data-val="false" onclick="selectOpt('mystery', false)">끔</button>
+            </div>
+            <p style="font-weight:700;">🙈 마지막 30초 순위 블라인드</p>
+            <div class="option-group" id="opt-blind">
+                <button class="opt-btn active" data-val="true" onclick="selectOpt('blind', true)">켬</button>
+                <button class="opt-btn" data-val="false" onclick="selectOpt('blind', false)">끔</button>
+            </div>
+            <button id="btn-create-room" class="btn btn-primary" style="width:100%;padding:16px;font-size:1.15rem;margin-top:12px;" disabled onclick="handleCreateRoom()">방 만들기</button>
+        </div>
+    </div>
+
+    <div id="view-lobby" class="lobby-grid hidden">
+        <div class="glass-card-strong" style="text-align:center;">
+            <h3>학생 입장 QR 코드</h3>
+            <div id="qrcode" class="qr-box"></div>
+            <p style="color:var(--text-muted);font-weight:700;">방 번호</p>
+            <div id="lobby-code" class="room-code-display">0000</div>
+            <p id="lobby-settings-summary" style="font-size:0.9rem;color:var(--text-muted);margin-bottom:20px;"></p>
+            <button id="btn-start-game" class="btn btn-success" style="width:100%;padding:16px;font-size:1.2rem;" disabled onclick="handleStartGame()">🚀 게임 시작하기</button>
+        </div>
+        <div class="glass-card">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+                <h2>참여 학생 (<span id="lobby-player-count">0</span>명)</h2>
+                <span style="color:var(--text-muted);font-size:0.9rem;">1명 이상 들어오면 시작할 수 있어요</span>
+            </div>
+            <div id="lobby-players" class="player-grid"></div>
+        </div>
+    </div>
+
+    <div id="view-playing" class="playing-grid hidden">
+        <div class="glass-card-strong">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+                <div class="timer-ring">⏱️ <span id="play-timer">02:00</span></div>
+                <div style="display:flex;gap:10px;">
+                    <button class="btn btn-warning" onclick="handleGoldenTime()">⚡ 골든 타임 (20초)</button>
+                    <button id="btn-toggle-blind" class="btn btn-ghost" onclick="handleToggleBlind()">🙈 블라인드 전환</button>
+                    <button class="btn btn-danger" onclick="handleEndGame()">⏹️ 게임 종료</button>
+                </div>
+            </div>
+            <div id="play-golden-banner" class="golden-banner hidden">⚡ 골든 타임 발동 중! 모든 정답 점수 2배 (+2점) ⚡</div>
+            <div id="play-blind-notice" class="hidden" style="text-align:center;padding:10px;background:#fef3c7;border-radius:12px;font-weight:700;color:#92400e;margin-top:8px;">🙈 순위 블라인드 가동 중! 종료 시 결과가 공개됩니다.</div>
+            <div id="race-container" class="race-container"></div>
+        </div>
+        <div class="glass-card">
+            <h3>📊 실시간 통계</h3>
+            <div class="stat-grid">
+                <div class="stat-box"><div style="font-size:0.85rem;color:var(--text-muted);">평균 정답률</div><div id="stat-accuracy" style="font-size:1.4rem;font-weight:900;">0%</div></div>
+                <div class="stat-box"><div style="font-size:0.85rem;color:var(--text-muted);">총 푼 문제</div><div id="stat-solved" style="font-size:1.4rem;font-weight:900;">0개</div></div>
+                <div class="stat-box"><div style="font-size:0.85rem;color:var(--text-muted);">열린 미스터리 상자</div><div id="stat-boxes" style="font-size:1.4rem;font-weight:900;">0개</div></div>
+                <div class="stat-box"><div style="font-size:0.85rem;color:var(--text-muted);">자주 틀리는 문항</div><div id="stat-hardest" style="font-size:0.95rem;font-weight:800;margin-top:4px;">-</div></div>
+            </div>
+            <h3 style="margin-top:18px;">🔔 방금 일어난 일</h3>
+            <div id="live-feed" class="feed-list"></div>
+        </div>
+    </div>
+
+    <div id="view-ended" class="glass-card-strong hidden" style="text-align:center;">
+        <h1>🏆 최종 경기 결과</h1>
+        <div id="podium-area" class="podium-wrap"></div>
+        <div id="top45-area" class="top45-grid"></div>
+        <div id="rest-area" class="rest-list"></div>
+        <div style="margin-top:28px;display:flex;justify-content:center;gap:14px;">
+            <button class="btn btn-danger" onclick="handleDeleteRoom()">🗑️ 학생 기록 지우기</button>
+            <button class="btn btn-primary" onclick="handleNewGame()">🔄 새 게임 만들기</button>
+        </div>
+    </div>
+</div>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+let allQuestions = [];
+let selectedQIds = new Set();
+let setupOpts = { duration: 120, mystery: true, blind: true };
+let currentRoom = null;
+let teacherSecret = null;
+let playersMap = new Map();
+let answerLogs = [];
+let timerInterval = null;
+let realtimeChannel = null;
+
+window.addEventListener('DOMContentLoaded', async () => {
+    await syncServerTime();
+    await loadQuestions();
+    await restoreSessionIfExists();
+});
+
+async function loadQuestions() {
+    const { data, error } = await db.from('questions').select('*').order('id');
+    if (error) return alert('문항을 불러오지 못했습니다.');
+    allQuestions = data || [];
+    allQuestions.forEach(q => selectedQIds.add(q.id));
+    renderQuestionChips();
+}
+
+function renderQuestionChips() {
+    const box = document.getElementById('question-chips');
+    let html = '';
+    allQuestions.forEach(q => {
+        const cls = selectedQIds.has(q.id) ? 'q-chip selected' : 'q-chip';
+        html += '<button class="' + cls + '" onclick="toggleQ(' + q.id + ')">';
+        html += '<div style="font-size:0.78rem;color:var(--primary);">' + escapeHTML(q.title) + '</div>';
+        html += '<div>' + escapeHTML(q.prompt) + '</div></button>';
+    });
+    box.innerHTML = html;
+    document.getElementById('selected-count').textContent = selectedQIds.size;
+    document.getElementById('btn-create-room').disabled = selectedQIds.size < 4;
+}
+
+function toggleQ(id) {
+    if (selectedQIds.has(id)) selectedQIds.delete(id);
+    else selectedQIds.add(id);
+    renderQuestionChips();
+}
+
+function quickSelect(type) {
+    selectedQIds.clear();
+    if (type === 'all') allQuestions.forEach(q => selectedQIds.add(q.id));
+    else if (type === 'name') allQuestions.filter(q => q.category === 'name').forEach(q => selectedQIds.add(q.id));
+    else if (type === 'regular') allQuestions.filter(q => q.category === 'regular' || q.category === 'property').forEach(q => selectedQIds.add(q.id));
+    renderQuestionChips();
+}
+
+function selectOpt(key, val) {
+    setupOpts[key] = val;
+    document.querySelectorAll('#opt-' + key + ' .opt-btn').forEach(btn => {
+        btn.classList.toggle('active', String(btn.dataset.val) === String(val));
+    });
+}
+
+async function handleCreateRoom() {
+    const { data, error } = await db.rpc('create_room', {
+        p_question_ids: Array.from(selectedQIds),
+        p_duration_sec: setupOpts.duration,
+        p_mystery_box: setupOpts.mystery,
+        p_blind_last_30s: setupOpts.blind
+    });
+    if (error) return alert('방 생성 오류: ' + error.message);
+    localStorage.setItem('teacher_room_id', data.room_id);
+    localStorage.setItem('teacher_secret', data.teacher_secret);
+    await enterRoom(data.room_id, data.teacher_secret);
+}
+
+async function restoreSessionIfExists() {
+    const savedRoomId = localStorage.getItem('teacher_room_id');
+    const savedSecret = localStorage.getItem('teacher_secret');
+    if (savedRoomId && savedSecret) {
+        const { data } = await db.from('rooms').select('*').eq('id', savedRoomId).single();
+        if (data) await enterRoom(savedRoomId, savedSecret);
+        else { localStorage.removeItem('teacher_room_id'); localStorage.removeItem('teacher_secret'); }
+    }
+}
+
+async function enterRoom(roomId, secret) {
+    teacherSecret = secret;
+    const { data: room } = await db.from('rooms').select('*').eq('id', roomId).single();
+    if (!room) return;
+    currentRoom = room;
+    document.getElementById('top-actions').classList.remove('hidden');
+
+    const { data: pList } = await db.from('players').select('*').eq('room_id', roomId);
+    playersMap.clear();
+    (pList || []).forEach(p => playersMap.set(p.id, p));
+
+    const { data: logs } = await db.from('answer_logs').select('*').eq('room_id', roomId).order('created_at', { ascending: false });
+    answerLogs = logs || [];
+
+    subscribeRealtime(roomId);
+    switchScreenByStatus();
+}
+
+function subscribeRealtime(roomId) {
+    if (realtimeChannel) db.removeChannel(realtimeChannel);
+    realtimeChannel = db.channel('room-' + roomId)
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'rooms', filter: 'id=eq.' + roomId }, payload => {
+            if (payload.eventType === 'DELETE') { handleNewGame(true); return; }
+            currentRoom = payload.new;
+            switchScreenByStatus();
+        })
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'players', filter: 'room_id=eq.' + roomId }, payload => {
+            if (payload.eventType === 'DELETE') playersMap.delete(payload.old.id);
+            else playersMap.set(payload.new.id, payload.new);
+            if (currentRoom.status === 'waiting') renderLobby();
+            else if (currentRoom.status === 'playing') renderPlayingBoard();
+            else if (currentRoom.status === 'ended') renderEnded();
+        })
+        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'answer_logs', filter: 'room_id=eq.' + roomId }, payload => {
+            answerLogs.unshift(payload.new);
+            if (currentRoom.status === 'playing') renderStatsAndFeed();
+        })
+        .subscribe();
+}
+
+function switchScreenByStatus() {
+    ['view-setup', 'view-lobby', 'view-playing', 'view-ended'].forEach(id => document.getElementById(id).classList.add('hidden'));
+    if (timerInterval) clearInterval(timerInterval);
+
+    if (currentRoom.status === 'waiting') {
+        document.getElementById('view-lobby').classList.remove('hidden');
+        renderLobby();
+    } else if (currentRoom.status === 'playing') {
+        document.getElementById('view-playing').classList.remove('hidden');
+        startPlayingLoop();
+    } else if (currentRoom.status === 'ended') {
+        document.getElementById('view-ended').classList.remove('hidden');
+        renderEnded();
+    }
+}
+function renderLobby() {
+    document.getElementById('lobby-code').textContent = currentRoom.code;
+    document.getElementById('lobby-settings-summary').textContent =
+        '문항 ' + currentRoom.question_ids.length + '개 · ' + (currentRoom.duration_sec / 60) + '분 · 상자 ' + (currentRoom.mystery_box_enabled ? '켬' : '끔') + ' · 블라인드 ' + (currentRoom.blind_last_30s ? '켬' : '끔');
+
+     const qrEl = document.getElementById('qrcode');
+    if (!qrEl.hasChildNodes() && typeof QRCode !== 'undefined') {
+        try {
+            const studentUrl = new URL('student.html?code=' + currentRoom.code, window.location.href).href;
+            new QRCode(qrEl, { text: studentUrl, width: 180, height: 180, correctLevel: QRCode.CorrectLevel.M });
+        } catch (e) { console.warn('QR 생성 대기 중'); }
+    }
+
+
+    const list = Array.from(playersMap.values());
+    document.getElementById('lobby-player-count').textContent = list.length;
+    document.getElementById('btn-start-game').disabled = list.length < 1;
+    let pHtml = '';
+    list.forEach(p => {
+        pHtml += '<div class="player-badge"><div style="font-size:2rem;">' + getAvatarEmoji(p.avatar) + '</div><div style="margin-top:4px;">' + escapeHTML(p.nickname) + '</div></div>';
+    });
+    document.getElementById('lobby-players').innerHTML = pHtml;
+}
+
+async function handleStartGame() {
+    const { error } = await db.rpc('start_game', { p_room_id: currentRoom.id, p_teacher_secret: teacherSecret });
+    if (error) alert('시작 오류: ' + error.message);
+}
+
+function startPlayingLoop() {
+    renderPlayingBoard();
+    renderStatsAndFeed();
+    timerInterval = setInterval(async () => {
+        const remainSec = (new Date(currentRoom.ends_at).getTime() - getSyncedNow()) / 1000;
+        document.getElementById('play-timer').textContent = formatMMSS(remainSec);
+
+        const isGolden = currentRoom.golden_time_until && getSyncedNow() < new Date(currentRoom.golden_time_until).getTime();
+        document.getElementById('play-golden-banner').classList.toggle('hidden', !isGolden);
+
+        const isBlind = currentRoom.blind_last_30s && remainSec <= 30;
+        document.getElementById('play-blind-notice').classList.toggle('hidden', !isBlind);
+        document.getElementById('race-container').style.opacity = isBlind ? '0.15' : '1';
+
+        if (remainSec <= 0) {
+            clearInterval(timerInterval);
+            await db.rpc('end_game', { p_room_id: currentRoom.id, p_teacher_secret: teacherSecret });
+        }
+    }, 300);
+}
+
+function getSortedPlayers() {
+    return Array.from(playersMap.values()).sort((a, b) => {
+        if (b.score !== a.score) return b.score - a.score;
+        return new Date(a.last_scored_at) - new Date(b.last_scored_at);
+    });
+}
+
+function renderPlayingBoard() {
+    const container = document.getElementById('race-container');
+    const sorted = getSortedPlayers().slice(0, 12);
+    const maxScore = Math.max(10, ...sorted.map(p => p.score));
+
+    sorted.forEach((p, idx) => {
+        let row = document.getElementById('race-row-' + p.id);
+        if (!row) {
+            row = document.createElement('div');
+            row.id = 'race-row-' + p.id;
+            row.className = 'race-row';
+            row.innerHTML = '<div class="race-rank"></div><div class="race-info"></div><div class="race-bar-wrap"><div class="race-bar"></div></div><div class="race-score"></div>';
+            container.appendChild(row);
+        }
+        row.style.transform = 'translateY(' + (idx * 50) + 'px)';
+        row.querySelector('.race-rank').textContent = idx + 1;
+        row.querySelector('.race-info').textContent = getAvatarEmoji(p.avatar) + ' ' + p.nickname;
+        row.querySelector('.race-bar').style.width = Math.min(100, (p.score / maxScore) * 100) + '%';
+        row.querySelector('.race-score').textContent = p.score + '점';
+    });
+}
+
+function renderStatsAndFeed() {
+    const total = answerLogs.length;
+    const correct = answerLogs.filter(l => l.is_correct).length;
+    const boxes = answerLogs.filter(l => l.bonus_earned > 0).length;
+
+    document.getElementById('stat-accuracy').textContent = total ? Math.round((correct / total) * 100) + '%' : '0%';
+    document.getElementById('stat-solved').textContent = total + '개';
+    document.getElementById('stat-boxes').textContent = boxes + '개';
+
+    const wrongMap = {};
+    answerLogs.filter(l => !l.is_correct).forEach(l => wrongMap[l.question_id] = (wrongMap[l.question_id] || 0) + 1);
+    const hardestId = Object.keys(wrongMap).sort((a, b) => wrongMap[b] - wrongMap[a])[0];
+    const hardestQ = allQuestions.find(q => q.id == hardestId);
+    document.getElementById('stat-hardest').textContent = hardestQ ? hardestQ.prompt.slice(0, 14) + '...' : '-';
+
+    let feedHtml = '';
+    answerLogs.slice(0, 5).forEach(l => {
+        const p = playersMap.get(l.player_id);
+        const name = p ? getAvatarEmoji(p.avatar) + ' ' + escapeHTML(p.nickname) : '학생';
+        if (l.bonus_earned > 0) feedHtml += '<div class="feed-item">🎁 <b>' + name + '</b> 미스터리 상자 +' + l.bonus_earned + '점!</div>';
+        else feedHtml += '<div class="feed-item">' + (l.is_correct ? '✅' : '❌') + ' <b>' + name + '</b> ' + (l.is_correct ? '정답 (+' + l.points_earned + '점)' : '오답') + '</div>';
+    });
+    document.getElementById('live-feed').innerHTML = feedHtml;
+}
+
+async function handleGoldenTime() {
+    await db.rpc('trigger_golden_time', { p_room_id: currentRoom.id, p_teacher_secret: teacherSecret });
+}
+
+async function handleToggleBlind() {
+    await db.rpc('toggle_blind', { p_room_id: currentRoom.id, p_teacher_secret: teacherSecret, p_enable: !currentRoom.blind_last_30s });
+}
+
+async function handleEndGame() {
+    if (!confirm('지금 게임을 종료할까요?')) return;
+    await db.rpc('end_game', { p_room_id: currentRoom.id, p_teacher_secret: teacherSecret });
+}
+
+function renderEnded() {
+    const sorted = getSortedPlayers();
+    const podiumOrder = [sorted[1], sorted[0], sorted[2]];
+    const podiumClasses = ['podium-2', 'podium-1', 'podium-3'];
+    const ranks = ['2위', '1위', '3위'];
+
+    let podHtml = '';
+    podiumOrder.forEach((p, i) => {
+        if (!p) return;
+        podHtml += '<div class="podium-col"><div style="font-size:2.5rem;">' + getAvatarEmoji(p.avatar) + '</div><div style="font-weight:900;font-size:1.1rem;">' + escapeHTML(p.nickname) + '</div><div style="font-size:0.85rem;color:var(--text-muted);margin-bottom:6px;">정답 ' + p.correct_count + ' · 보너스 +' + p.bonus_points + '</div><div class="podium-box ' + podiumClasses[i] + '"><div style="font-size:1.3rem;">' + ranks[i] + '</div><div style="font-size:1.5rem;">' + p.score + '점</div></div></div>';
+    });
+    document.getElementById('podium-area').innerHTML = podHtml;
+
+    let top45Html = '';
+    sorted.slice(3, 5).forEach((p, i) => {
+        top45Html += '<div class="glass-card" style="display:flex;justify-content:space-between;align-items:center;padding:16px 20px;"><div style="font-weight:900;font-size:1.15rem;">' + (i + 4) + '위 ' + getAvatarEmoji(p.avatar) + ' ' + escapeHTML(p.nickname) + '</div><div><b>' + p.score + '점</b> <span style="font-size:0.85rem;color:var(--text-muted);">(정답 ' + p.correct_count + ' · 보너스 +' + p.bonus_points + ')</span></div></div>';
+    });
+    document.getElementById('top45-area').innerHTML = top45Html;
+
+    let restHtml = '';
+    sorted.slice(5).forEach((p, i) => {
+        restHtml += '<div style="background:rgba(255,255,255,0.75);padding:12px 18px;border-radius:12px;display:flex;justify-content:space-between;"><span><b>' + (i + 6) + '위</b> ' + getAvatarEmoji(p.avatar) + ' ' + escapeHTML(p.nickname) + '</span><span><b>' + p.score + '점</b> (정답 ' + p.correct_count + ' · 보너스 +' + p.bonus_points + ')</span></div>';
+    });
+    document.getElementById('rest-area').innerHTML = restHtml;
+}
+
+async function handleDeleteRoom() {
+    if (!confirm('방과 모든 학생의 별명, 점수, 답안 기록을 완전히 삭제할까요?')) return;
+    await db.rpc('delete_room', { p_room_id: currentRoom.id, p_teacher_secret: teacherSecret });
+    handleNewGame(true);
+}
+
+function handleNewGame() {
+    localStorage.removeItem('teacher_room_id');
+    localStorage.removeItem('teacher_secret');
+    window.location.reload();
+}
+setInterval(async () => {
+    if (!currentRoom || currentRoom.status === 'ended') return;
+    const { data: pList } = await db.from('players').select('*').eq('room_id', currentRoom.id);
+    if (pList) {
+        playersMap.clear();
+        pList.forEach(p => playersMap.set(p.id, p));
+        if (currentRoom.status === 'waiting') renderLobby();
+        else if (currentRoom.status === 'playing') renderPlayingBoard();
+    }
+    const { data: logs } = await db.from('answer_logs').select('*').eq('room_id', currentRoom.id).order('created_at', { ascending: false });
+    if (logs) {
+        answerLogs = logs;
+        if (currentRoom.status === 'playing') renderStatsAndFeed();
+    }
+}, 1500);
+</script>
+</body>
+</html>

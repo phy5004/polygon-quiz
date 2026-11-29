@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>다각형 마스터 레이스 - 학생 화면</title>
+    <link rel="stylesheet" href="style.css">
+           <script>
+      var s = '/';
+      document.write('<scr' + 'ipt src="https:' + s + s + 'unpkg.com' + s + '@supabase' + s + 'supabase-js@2"></scr' + 'ipt>');
+      document.write('<scr' + 'ipt src="https:' + s + s + 'unpkg.com' + s + 'canvas-confetti@1.6.0' + s + 'dist' + s + 'confetti.browser.min.js"></scr' + 'ipt>');
+    </script>
+
+    <style>
+        .student-wrap { max-width: 440px; margin: 0 auto; padding: 16px; min-height: 100vh; display: flex; flex-direction: column; justify-content: center; }
+        .input-box { width: 100%; padding: 14px 16px; border-radius: 14px; border: 1.5px solid #cbd5e1; font-size: 1.1rem; font-weight: 700; text-align: center; background: rgba(255,255,255,0.9); margin-top: 6px; }
+        .avatar-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 12px 0 18px; }
+        .avatar-btn { padding: 10px 4px; border-radius: 14px; border: 2px solid transparent; background: rgba(255,255,255,0.75); cursor: pointer; text-align: center; }
+        .avatar-btn.selected { border-color: var(--primary); background: #e0e7ff; transform: scale(1.05); }
+        .top-hud { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; font-weight: 800; }
+        .time-bar-bg { width: 100%; height: 10px; background: rgba(255,255,255,0.6); border-radius: 999px; overflow: hidden; margin-bottom: 14px; }
+        .time-bar-fill { height: 100%; background: linear-gradient(90deg, #4f46e5, #ec4899); width: 100%; transition: width 0.3s linear; }
+        .q-type-badge { display: inline-block; padding: 4px 10px; border-radius: 999px; background: #e0e7ff; color: var(--primary); font-size: 0.82rem; font-weight: 800; margin-bottom: 8px; }
+        .q-prompt { font-size: 1.15rem; font-weight: 800; line-height: 1.4; margin-bottom: 8px; }
+        .choices-wrap { display: flex; flex-direction: column; gap: 10px; margin-top: 14px; }
+        .choice-btn { width: 100%; height: 76px; padding: 0 18px; border-radius: 16px; border: 2px solid rgba(255,255,255,0.85); background: rgba(255,255,255,0.85); font-size: 1.1rem; font-weight: 800; color: var(--text-main); cursor: pointer; display: flex; align-items: center; justify-content: center; text-align: center; transition: 0.15s; }
+        .choice-btn:active:not(:disabled) { transform: scale(0.98); }
+        .choice-btn.correct { background: #10b981 !important; color: #fff !important; border-color: #059669 !important; }
+        .choice-btn.wrong { background: #ef4444 !important; color: #fff !important; border-color: #dc2626 !important; }
+        .mystery-overlay { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.85); display: flex; flex-direction: column; justify-content: center; align-items: center; z-index: 100; color: #fff; text-align: center; padding: 20px; }
+        .box-bounce { font-size: 5.5rem; animation: boxPop 0.6s infinite alternate; }
+        @keyframes boxPop { from { transform: scale(0.9) rotate(-5deg); } to { transform: scale(1.15) rotate(5deg); } }
+    </style>
+</head>
+<body>
+<div class="student-wrap">
+    <div id="view-join" class="glass-card-strong">
+        <h2 style="text-align:center;color:var(--primary);margin-bottom:16px;">🔷 다각형 레이스 입장</h2>
+        <label style="font-weight:700;font-size:0.9rem;">방 번호 (4자리)</label>
+        <input id="input-code" class="input-box" type="text" maxlength="4" inputmode="numeric" placeholder="예: 1234">
+        
+        <label style="display:block;margin-top:14px;font-weight:700;font-size:0.9rem;">내 별명 (1~10자)</label>
+        <input id="input-nick" class="input-box" type="text" maxlength="10" placeholder="별명을 입력하세요">
+        
+        <label style="display:block;margin-top:14px;font-weight:700;font-size:0.9rem;">동물 친구 고르기</label>
+        <div id="avatar-grid" class="avatar-grid"></div>
+        
+        <p id="join-error" style="color:var(--danger);font-weight:700;font-size:0.9rem;text-align:center;margin-bottom:10px;"></p>
+        <button id="btn-join" class="btn btn-primary" style="width:100%;padding:16px;font-size:1.15rem;" onclick="handleJoin()">입장하기 🚀</button>
+    </div>
+
+    <div id="view-waiting" class="glass-card-strong hidden" style="text-align:center;">
+        <div id="wait-avatar" style="font-size:4.5rem;margin:10px 0;">🐰</div>
+        <h2 id="wait-nick" style="font-size:1.6rem;margin-bottom:8px;">별명</h2>
+        <p style="color:var(--primary);font-weight:800;font-size:1.1rem;margin:16px 0;">선생님이 시작하면 바로 문제가 나와요!</p>
+        <button class="btn btn-ghost" style="margin-top:16px;font-size:0.9rem;" onclick="handleRejoin()">다른 이름으로 다시 들어가기</button>
+    </div>
+
+    <div id="view-playing" class="hidden">
+        <div id="stu-golden-banner" class="golden-banner hidden" style="margin-bottom:10px;">⚡ 골든 타임! 정답 점수 2배 (+2점) ⚡</div>
+        <div class="top-hud">
+            <span id="hud-profile">🐰 별명</span>
+            <span id="hud-qnum" style="color:var(--primary);">1번 문제</span>
+            <span id="hud-score" style="background:#fff;padding:4px 12px;border-radius:999px;">0점</span>
+        </div>
+        <div class="time-bar-bg"><div id="stu-time-bar" class="time-bar-fill"></div></div>
+        <div id="q-card" class="glass-card-strong">
+            <div id="q-type" class="q-type-badge">유형</div>
+            <div id="q-prompt" class="q-prompt">문제 지문</div>
+            <div id="q-shape"></div>
+            <div id="q-feedback" style="text-align:center;font-weight:900;font-size:1.1rem;min-height:28px;margin-top:6px;"></div>
+            <div id="q-choices" class="choices-wrap"></div>
+        </div>
+    </div>
+
+    <div id="view-ended" class="glass-card-strong hidden" style="text-align:center;">
+        <p style="font-weight:700;color:var(--text-muted);">최종 순위</p>
+        <div id="end-rank" style="font-size:3.5rem;font-weight:900;color:var(--primary);margin:4px 0;">1등</div>
+        <div id="end-score" style="font-size:1.5rem;font-weight:800;">0점</div>
+        <div id="end-detail" style="font-size:0.95rem;color:var(--text-muted);margin-bottom:20px;">정답 0 · 보너스 +0</div>
+        <h3 style="text-align:left;margin-bottom:10px;">🏆 우리 반 TOP 5</h3>
+        <div id="end-top5" style="display:flex;flex-direction:column;gap:8px;"></div>
+    </div>
+</div>
+
+<div id="mystery-overlay" class="mystery-overlay hidden">
+    <div style="font-size:1.3rem;font-weight:800;color:#fbbf24;margin-bottom:10px;">🎁 미스터리 상자 당첨!</div>
+    <div class="box-bounce">🎁</div>
+    <div id="mystery-bonus-text" style="font-size:3rem;font-weight:900;color:#4ade80;margin-top:12px;">+2점!</div>
+</div>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+let selectedAvatar = 'rabbit';
+let sessionData = null;
+let currentRoom = null;
+let myPlayer = null;
+let roomQuestions = [];
+let currentQIndex = 0;
+let isSubmitting = false;
+let timerInterval = null;
+let realtimeChannel = null;
+
+window.addEventListener('DOMContentLoaded', async () => {
+    await syncServerTime();
+    renderAvatarGrid();
+
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('code')) {
+        document.getElementById('input-code').value = params.get('code');
+    }
+
+    const saved = sessionStorage.getItem('student_session');
+    if (saved) {
+        sessionData = JSON.parse(saved);
+        await initStudentRoom();
+    }
+});
+
+function renderAvatarGrid() {
+    let html = '';
+    ANIMAL_AVATARS.forEach(a => {
+        const cls = a.id === selectedAvatar ? 'avatar-btn selected' : 'avatar-btn';
+        html += '<button type="button" class="' + cls + '" onclick="pickAvatar(\'' + a.id + '\')">';
+        html += '<div style="font-size:1.8rem;">' + a.emoji + '</div>';
+        html += '<div style="font-size:0.75rem;font-weight:700;">' + a.name + '</div></button>';
+    });
+    document.getElementById('avatar-grid').innerHTML = html;
+}
+
+function pickAvatar(id) {
+    selectedAvatar = id;
+    renderAvatarGrid();
+}
+
+async function handleJoin() {
+    const code = document.getElementById('input-code').value.trim();
+    const nick = document.getElementById('input-nick').value.trim();
+    const errEl = document.getElementById('join-error');
+    errEl.textContent = '';
+
+    if (code.length !== 4) return errEl.textContent = '4자리 방 번호를 입력해 주세요.';
+    if (nick.length < 1 || nick.length > 10) return errEl.textContent = '별명은 1~10자로 입력해 주세요.';
+
+    document.getElementById('btn-join').disabled = true;
+    const { data, error } = await db.rpc('join_room', {
+        p_code: code,
+        p_nickname: nick,
+        p_avatar: selectedAvatar
+    });
+    document.getElementById('btn-join').disabled = false;
+
+    if (error) return errEl.textContent = '입장 오류: ' + error.message;
+    if (!data.success) return errEl.textContent = data.error;
+
+    sessionData = {
+        room_id: data.room_id,
+        player_id: data.player_id,
+        session_token: data.session_token,
+        nickname: nick,
+        avatar: selectedAvatar
+    };
+    sessionStorage.setItem('student_session', JSON.stringify(sessionData));
+    await initStudentRoom();
+}
+
+async function initStudentRoom() {
+    const { data: room } = await db.from('rooms').select('*').eq('id', sessionData.room_id).single();
+    const { data: player } = await db.from('players').select('*').eq('id', sessionData.player_id).single();
+
+    if (!room || !player) {
+        sessionStorage.removeItem('student_session');
+        return;
+    }
+    currentRoom = room;
+    myPlayer = player;
+    currentQIndex = player.solved_count || 0;
+
+    const { data: qList } = await db.from('questions').select('*').in('id', room.question_ids);
+    const qMap = new Map((qList || []).map(q => [q.id, q]));
+    roomQuestions = room.question_ids.map(id => qMap.get(id)).filter(Boolean);
+
+    subscribeStudentRealtime();
+    switchStudentScreen();
+}
+
+function subscribeStudentRealtime() {
+    if (realtimeChannel) db.removeChannel(realtimeChannel);
+    realtimeChannel = db.channel('stu-room-' + currentRoom.id)
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'rooms', filter: 'id=eq.' + currentRoom.id }, payload => {
+            if (payload.eventType === 'DELETE') {
+                alert('선생님이 방을 종료했습니다.');
+                handleRejoin();
+                return;
+            }
+            currentRoom = payload.new;
+            switchStudentScreen();
+        })
+        .subscribe();
+}
+
+function switchStudentScreen() {
+    ['view-join', 'view-waiting', 'view-playing', 'view-ended'].forEach(id => document.getElementById(id).classList.add('hidden'));
+    if (timerInterval) clearInterval(timerInterval);
+
+    if (currentRoom.status === 'waiting') {
+        document.getElementById('view-waiting').classList.remove('hidden');
+        document.getElementById('wait-avatar').textContent = getAvatarEmoji(myPlayer.avatar);
+        document.getElementById('wait-nick').textContent = myPlayer.nickname;
+    } else if (currentRoom.status === 'playing') {
+        document.getElementById('view-playing').classList.remove('hidden');
+        startStudentPlay();
+    } else if (currentRoom.status === 'ended') {
+        document.getElementById('view-ended').classList.remove('hidden');
+        renderStudentEnded();
+    }
+}
+
+function handleRejoin() {
+    sessionStorage.removeItem('student_session');
+    window.location.reload();
+}
+function startStudentPlay() {
+    document.getElementById('hud-profile').textContent = getAvatarEmoji(myPlayer.avatar) + ' ' + myPlayer.nickname;
+    document.getElementById('hud-score').textContent = myPlayer.score + '점';
+    renderCurrentQuestion();
+
+    timerInterval = setInterval(async () => {
+        const remainSec = (new Date(currentRoom.ends_at).getTime() - getSyncedNow()) / 1000;
+        const pct = Math.max(0, Math.min(100, (remainSec / currentRoom.duration_sec) * 100));
+        document.getElementById('stu-time-bar').style.width = pct + '%';
+
+        const isGolden = currentRoom.golden_time_until && getSyncedNow() < new Date(currentRoom.golden_time_until).getTime();
+        document.getElementById('stu-golden-banner').classList.toggle('hidden', !isGolden);
+
+        if (remainSec <= 0) {
+            clearInterval(timerInterval);
+            await db.rpc('end_game', { p_room_id: currentRoom.id });
+        }
+    }, 250);
+}
+
+function renderCurrentQuestion() {
+    isSubmitting = false;
+    const q = roomQuestions[currentQIndex % roomQuestions.length];
+    document.getElementById('hud-qnum').textContent = (currentQIndex + 1) + '번 문제';
+    document.getElementById('q-type').textContent = q.title;
+    document.getElementById('q-prompt').textContent = q.prompt;
+    document.getElementById('q-shape').innerHTML = renderShapeSVG(q.shape_type);
+    document.getElementById('q-feedback').textContent = '';
+
+    let cHtml = '';
+    q.options.forEach((opt, idx) => {
+        cHtml += '<button type="button" class="choice-btn" id="choice-' + idx + '" onclick="submitChoice(' + idx + ')">' + escapeHTML(opt) + '</button>';
+    });
+    document.getElementById('q-choices').innerHTML = cHtml;
+}
+
+async function submitChoice(selectedIndex) {
+    if (isSubmitting) return;
+    isSubmitting = true;
+
+    const q = roomQuestions[currentQIndex % roomQuestions.length];
+    document.querySelectorAll('.choice-btn').forEach(b => b.disabled = true);
+
+    const { data, error } = await db.rpc('submit_answer', {
+        p_player_id: sessionData.player_id,
+        p_session_token: sessionData.session_token,
+        p_question_id: q.id,
+        p_selected_index: selectedIndex
+    });
+
+    if (error || !data.success) {
+        if (data && data.game_ended) return;
+        alert('제출 오류: ' + (error ? error.message : data.error));
+        isSubmitting = false;
+        return;
+    }
+
+    myPlayer.score = data.new_score;
+    myPlayer.correct_count = data.correct_count;
+    myPlayer.bonus_points = data.bonus_points;
+    document.getElementById('hud-score').textContent = myPlayer.score + '점';
+
+    const fbEl = document.getElementById('q-feedback');
+    const cardEl = document.getElementById('q-card');
+
+    if (data.is_correct) {
+        document.getElementById('choice-' + selectedIndex).classList.add('correct');
+        fbEl.style.color = 'var(--success)';
+        fbEl.textContent = '정답! +' + data.points_earned + '점' + (data.is_golden ? ' (골든타임 2배!)' : '');
+    } else {
+        document.getElementById('choice-' + selectedIndex).classList.add('wrong');
+        if (document.getElementById('choice-' + data.correct_index)) {
+            document.getElementById('choice-' + data.correct_index).classList.add('correct');
+        }
+        fbEl.style.color = 'var(--danger)';
+        fbEl.textContent = '아쉬워요! 초록색이 정답이에요.';
+        cardEl.classList.add('shake-anim');
+        setTimeout(() => cardEl.classList.remove('shake-anim'), 450);
+    }
+
+    if (data.bonus_earned > 0) {
+        await showMysteryBox(data.bonus_earned);
+    } else {
+        await new Promise(r => setTimeout(r, 850));
+    }
+
+    currentQIndex++;
+    renderCurrentQuestion();
+}
+
+function showMysteryBox(bonus) {
+    return new Promise(resolve => {
+        const overlay = document.getElementById('mystery-overlay');
+        document.getElementById('mystery-bonus-text').textContent = '+' + bonus + '점 보너스!';
+        overlay.classList.remove('hidden');
+
+        if (typeof confetti === 'function') {
+            confetti({ particleCount: 70, spread: 60, origin: { y: 0.6 } });
+        }
+
+        setTimeout(() => {
+            overlay.classList.add('hidden');
+            resolve();
+        }, 1600);
+    });
+}
+
+async function renderStudentEnded() {
+    const { data: list } = await db.from('players').select('*').eq('room_id', currentRoom.id);
+    const sorted = (list || []).sort((a, b) => {
+        if (b.score !== a.score) return b.score - a.score;
+        return new Date(a.last_scored_at) - new Date(b.last_scored_at);
+    });
+
+    const myIdx = sorted.findIndex(p => p.id === sessionData.player_id);
+    const me = sorted[myIdx] || myPlayer;
+
+    document.getElementById('end-rank').textContent = (myIdx >= 0 ? myIdx + 1 : '-') + '등';
+    document.getElementById('end-score').textContent = me.score + '점';
+    document.getElementById('end-detail').textContent = '정답 ' + me.correct_count + ' · 보너스 +' + me.bonus_points;
+
+    let topHtml = '';
+    sorted.slice(0, 5).forEach((p, i) => {
+        const isMe = p.id === sessionData.player_id;
+        const bg = isMe ? 'rgba(99, 102, 241, 0.2)' : 'rgba(255, 255, 255, 0.75)';
+        topHtml += '<div style="background:' + bg + ';padding:10px 14px;border-radius:12px;display:flex;justify-content:space-between;font-weight:700;">';
+        topHtml += '<span>' + (i + 1) + '위 ' + getAvatarEmoji(p.avatar) + ' ' + escapeHTML(p.nickname) + (isMe ? ' (나)' : '') + '</span>';
+        topHtml += '<span>' + p.score + '점</span></div>';
+    });
+    document.getElementById('end-top5').innerHTML = topHtml;
+}
+</script>
+</body>
+</html>
