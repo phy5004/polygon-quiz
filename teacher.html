@@ -294,13 +294,14 @@ function renderLobby() {
     document.getElementById('lobby-settings-summary').textContent =
         '문항 ' + currentRoom.question_ids.length + '개 · ' + (currentRoom.duration_sec / 60) + '분 · 상자 ' + (currentRoom.mystery_box_enabled ? '켬' : '끔') + ' · 블라인드 ' + (currentRoom.blind_last_30s ? '켬' : '끔');
 
-     const qrEl = document.getElementById('qrcode');
-    if (!qrEl.hasChildNodes() && typeof QRCode !== 'undefined') {
-        try {
-            const studentUrl = new URL('student.html?code=' + currentRoom.code, window.location.href).href;
-            new QRCode(qrEl, { text: studentUrl, width: 180, height: 180, correctLevel: QRCode.CorrectLevel.M });
-        } catch (e) { console.warn('QR 생성 대기 중'); }
+       const qrEl = document.getElementById('qrcode');
+    if (!qrEl.hasChildNodes()) {
+        const s = '/';
+        const studentUrl = new URL('student.html?code=' + currentRoom.code, window.location.href).href;
+        const qrApi = 'https:' + s + s + '://qrserver.com' + s + 'v1' + s + 'create-qr-code' + s + '?size=180x180&ecc=M&data=' + encodeURIComponent(studentUrl);
+        qrEl.innerHTML = '<img src="' + qrApi + '" alt="QR Code" width="180" height="180" style="display:block;">';
     }
+
 
 
     const list = Array.from(playersMap.values());
